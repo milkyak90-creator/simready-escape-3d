@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#060a12">
+<meta name="description" content="야간 작업실: 봉인 해제 — NVIDIA SimReady 3D 에셋으로 만든 모바일 3D 방탈출 게임">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>야간 작업실: 봉인 해제 — 3D 방탈출</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1220'/%3E%3Ccircle cx='32' cy='28' r='15' fill='none' stroke='%237de8ff' stroke-width='4'/%3E%3Cpath d='M32 28V18M32 28l8 5' stroke='%23ffb86b' stroke-width='4' stroke-linecap='round'/%3E%3Crect x='20' y='46' width='24' height='8' rx='3' fill='%23ffb86b'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<div id="app">
+  <canvas id="scene"></canvas>
+  <div id="vignette"></div>
+  <div id="fader">
+    <div class="fader-title">야간 작업실</div>
+    <div class="fader-sub">봉인 해제</div>
+  </div>
+
+  <!-- 상단 -->
+  <header id="topbar" class="ui-layer">
+    <div class="brand">
+      <span class="brand-mark"></span>
+      <div class="brand-text">
+        <h1>야간 작업실 <em>봉인 해제</em></h1>
+        <p>NIGHT WORKSHOP · SEAL RELEASE</p>
+      </div>
+    </div>
+    <div class="stats">
+      <span id="timer" class="chip">00:00</span>
+      <span id="hintStat" class="chip">💡 0</span>
+    </div>
+  </header>
+
+  <div id="topActions" class="ui-layer">
+    <button id="btnSound" class="icon-btn" aria-label="소리 켜기/끄기" title="소리">🔊</button>
+    <button id="btnClues" class="icon-btn" aria-label="단서 노트" title="단서 노트">📒<b id="clueBadge">0</b></button>
+    <button id="btnHint" class="icon-btn" aria-label="힌트" title="힌트">💡</button>
+    <button id="btnInfo" class="icon-btn" aria-label="정보 및 크레딧" title="정보 · 크레딧">ℹ️</button>
+    <button id="btnReset" class="icon-btn" aria-label="처음부터" title="처음부터">↺</button>
+  </div>
+
+  <!-- 월드 라벨 -->
+  <div id="hoverLabel" class="hidden">
+    <span class="name"></span>
+    <span class="act"></span>
+  </div>
+
+  <!-- 토스트 -->
+  <div id="toast" class="hidden"></div>
+
+  <!-- 시점 프리셋 -->
+  <nav id="views" class="ui-layer" aria-label="시점 이동">
+    <button data-view="overview" class="active">🏠 전체</button>
+    <button data-view="desk">🖥️ 책상</button>
+    <button data-view="board">📋 게시판</button>
+    <button data-view="drawer">🗄️ 서랍장</button>
+    <button data-view="locker">🔐 사물함</button>
+    <button data-view="shelf">📚 선반</button>
+    <button data-view="door">🚪 출입문</button>
+  </nav>
+
+  <!-- 가방 -->
+  <div id="inventory" class="ui-layer">
+    <span class="inv-tag">가방</span>
+    <div id="invItems"></div>
+    <span id="invHint">아직 가방이 비어 있다</span>
+  </div>
+
+  <!-- 모달 -->
+  <div id="modalRoot" class="hidden"></div>
+
+  <!-- 시작 화면 -->
+  <div id="startScreen">
+    <div class="start-inner">
+      <div class="start-kicker">3D ESCAPE ROOM · NVIDIA SimReady</div>
+      <h1 class="start-title">야간 작업실</h1>
+      <h2 class="start-sub">봉인 해제</h2>
+      <div class="start-divider"></div>
+      <p class="start-story">
+        자정이 지난 연구소의 야간 작업실.<br>
+        깜빡 잠들었다 눈을 뜨니 출입문에 <b>붉은 봉인</b>이 걸려 있고,<br>
+        키패드가 4자리 해제 코드를 기다린다.<br>
+        벽의 수칙과 책상 위 단서를 모아 <b>봉인을 해제</b>하라.
+      </p>
+      <div class="start-load">
+        <div class="load-track"><div id="loadBar"></div></div>
+        <div class="load-row"><span id="loadNote">SimReady 에셋 불러오는 중</span><span id="loadPct">0%</span></div>
+      </div>
+      <button id="startBtn" disabled>에셋 준비 중… 0%</button>
+      <p id="startNote" class="start-note">드래그로 둘러보고 · 오브젝트를 탭해 조사하세요.</p>
+      <p class="start-credit">3D 모델: NVIDIA SimReady (CC BY 4.0) · codepawl/simready-glb 압축본 · three.js</p>
+    </div>
+  </div>
+
+  <!-- 치명적 오류 오버레이 -->
+  <div id="loading" class="hidden">
+    <div class="fatal-card">
+      <h2>문제가 발생했습니다</h2>
+      <p id="fatalMsg"></p>
+      <button onclick="location.reload()">새로고침</button>
+    </div>
+  </div>
+</div>
+<script type="module" src="js/main.js"></script>
+<noscript><div style="position:fixed;inset:0;background:#060a12;color:#fff;display:flex;align-items:center;justify-content:center;font-family:sans-serif">이 게임을 하려면 JavaScript를 켜 주세요.</div></noscript>
+</body>
+</html>
