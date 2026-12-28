@@ -311,45 +311,45 @@ function whiteboardCanvas(withUV = false) {
       g.textBaseline = 'alphabetic';
       // title
       g.fillStyle = '#17365f';
-      g.font = `900 54px ${KFONT}`;
-      g.fillText('야간 작업실 · 보안 수칙', 58, 96);
+      g.font = `900 48px ${KFONT}`;
+      g.fillText('야간 작업실 · 보안 수칙', 58, 92);
       g.strokeStyle = '#2f6fd0';
       g.lineWidth = 5;
       g.lineCap = 'round';
       g.beginPath();
-      g.moveTo(56, 116);
-      g.quadraticCurveTo(360, 128, 690, 112);
+      g.moveTo(56, 112);
+      g.quadraticCurveTo(330, 124, 610, 108);
       g.stroke();
 
       const rules = [
-        ['1', '서랍 번호(3자리) = 멈춘 시계의 시각 그대로', '예) 3시 40분 → 340'],
+        ['1', '서랍 번호(3자리) = 멈춘 시계의 시각', '그대로 읽기 · 예) 3시 40분 → 340'],
         ['2', '케이스 번호(3자리) = 멈춘 시계를 거꾸로', ''],
         ['3', '출입문 코드 앞 2자리 = 자외선(UV) 아래에서만', ''],
         ['4', '출입문 코드 뒷 2자리 = 봉인 케이스 안에', ''],
       ];
-      let y = 196;
+      let y = 200;
       rules.forEach(([n, line, sub], i) => {
         // circled number
         g.beginPath();
-        g.arc(84, y - 13, 25, 0, Math.PI * 2);
+        g.arc(82, y - 12, 24, 0, Math.PI * 2);
         g.fillStyle = i % 2 ? '#c0392b' : '#1f4e8c';
         g.fill();
         g.fillStyle = '#fff';
-        g.font = `900 32px ${KFONT}`;
+        g.font = `900 30px ${KFONT}`;
         g.textAlign = 'center';
-        g.fillText(n, 84, y - 2);
+        g.fillText(n, 82, y - 2);
         g.textAlign = 'left';
         // text
         g.fillStyle = '#1c2733';
-        g.font = `800 39px ${KFONT}`;
-        g.fillText(line, 128, y);
+        g.font = `800 36px ${KFONT}`;
+        g.fillText(line, 124, y);
         if (sub) {
           g.fillStyle = '#5a6b7d';
-          g.font = `600 29px ${KFONT}`;
-          g.fillText(sub, 132, y + 40);
+          g.font = `600 28px ${KFONT}`;
+          g.fillText(sub, 128, y + 40);
           y += 44;
         }
-        y += 100;
+        y += 98;
       });
 
       // yellow sticky note
@@ -372,17 +372,17 @@ function whiteboardCanvas(withUV = false) {
 
       // red stamp
       g.save();
-      g.translate(830, 220);
-      g.rotate(-0.13);
+      g.translate(866, 104);
+      g.rotate(-0.1);
       g.strokeStyle = 'rgba(200,40,40,0.85)';
-      g.lineWidth = 7;
-      g.strokeRect(-150, -58, 300, 116);
+      g.lineWidth = 6;
+      g.strokeRect(-128, -50, 256, 100);
       g.fillStyle = 'rgba(200,40,40,0.88)';
-      g.font = `900 52px ${KFONT}`;
+      g.font = `900 44px ${KFONT}`;
       g.textAlign = 'center';
-      g.fillText('봉인 중', 0, 4);
-      g.font = `800 24px ${KFONT}`;
-      g.fillText('SEALED · 무단 출입 금지', 0, 40);
+      g.fillText('봉인 중', 0, 2);
+      g.font = `800 20px ${KFONT}`;
+      g.fillText('SEALED · 무단 출입 금지', 0, 32);
       g.restore();
       g.textAlign = 'left';
 
@@ -412,67 +412,91 @@ function whiteboardCanvas(withUV = false) {
       g.lineWidth = 10;
       g.strokeRect(5, 5, w - 10, h - 10);
     } else {
-      // UV-only fluorescent layer (transparent background)
-      g.clearRect(0, 0, w, h);
-      g.globalCompositeOperation = 'lighter';
-      const glow = 'rgba(176,120,255,0.9)';
-      const cyan = 'rgba(120,235,255,0.9)';
-      // big hidden digits
+      // UV view: the board turns dark violet and only the fluorescent ink glows.
+      // Drawn as an almost-opaque replacement layer that cross-fades over the normal board.
+      g.fillStyle = 'rgba(8,10,26,0.94)';
+      g.fillRect(0, 0, w, h);
+      const bg2 = g.createRadialGradient(w / 2, h / 2, 60, w / 2, h / 2, 760);
+      bg2.addColorStop(0, 'rgba(86,54,190,0.42)');
+      bg2.addColorStop(1, 'rgba(10,8,30,0.1)');
+      g.fillStyle = bg2;
+      g.fillRect(0, 0, w, h);
+      // faint ghost of the rules underneath
+      const base = whiteboardCanvas(false);
       g.save();
-      g.translate(470, 590);
-      g.rotate(-0.045);
-      g.shadowColor = 'rgba(160,90,255,0.95)';
-      g.shadowBlur = 34;
-      g.fillStyle = '#e9dcff';
-      g.font = `900 126px ${KFONT}`;
-      g.fillText('앞 두 자리 → 7 · 3', -380, 20);
-      g.shadowColor = 'rgba(110,220,255,0.9)';
+      g.globalAlpha = 0.12;
+      g.drawImage(base, 0, 0);
+      g.restore();
+      // subtle UV grid
+      g.strokeStyle = 'rgba(140,120,255,0.07)';
+      g.lineWidth = 1;
+      for (let x = 0; x < w; x += 64) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
+      for (let y = 0; y < h; y += 64) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+
+      // glowing fluorescent ink
+      g.save();
+      g.translate(512, 560);
+      g.rotate(-0.03);
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.font = `900 108px ${KFONT}`;
+      // outer soft glow
+      g.shadowColor = 'rgba(170,100,255,0.98)';
+      g.shadowBlur = 42;
+      g.fillStyle = '#c9a8ff';
+      g.fillText('앞 두 자리 → 7 · 3', 0, 0);
+      // crisp core
+      g.shadowColor = 'rgba(140,230,255,0.95)';
+      g.shadowBlur = 16;
+      g.fillStyle = '#f4eaff';
+      g.fillText('앞 두 자리 → 7 · 3', 0, 0);
+      // underline swoosh
+      g.shadowColor = 'rgba(110,220,255,0.95)';
       g.shadowBlur = 14;
-      g.strokeStyle = cyan;
-      g.lineWidth = 4;
+      g.strokeStyle = 'rgba(130,235,255,0.95)';
+      g.lineWidth = 5;
+      g.lineCap = 'round';
       g.beginPath();
-      g.moveTo(-360, 60);
-      g.quadraticCurveTo(20, 88, 330, 54);
+      g.moveTo(-360, 76);
+      g.quadraticCurveTo(0, 104, 360, 72);
       g.stroke();
       g.restore();
-      // arrows + star constellation pointing at rule 3
+
+      // arrow pointing up to rule 3 + small star constellation
       g.save();
-      g.shadowColor = 'rgba(150,110,255,0.95)';
+      g.shadowColor = 'rgba(160,110,255,0.95)';
       g.shadowBlur = 22;
-      g.strokeStyle = glow;
-      g.fillStyle = glow;
+      g.fillStyle = 'rgba(200,170,255,0.95)';
+      g.strokeStyle = 'rgba(190,150,255,0.95)';
       g.lineWidth = 5;
       g.beginPath();
-      g.moveTo(610, 470);
-      g.lineTo(640, 392);
-      g.lineTo(680, 372);
-      g.stroke();
-      g.beginPath();
-      g.moveTo(668, 358);
-      g.lineTo(692, 370);
-      g.lineTo(672, 388);
+      g.moveTo(870, 470);
+      g.lineTo(905, 405);
+      g.lineTo(850, 398);
       g.closePath();
       g.fill();
-      // small constellation dots
-      const pts = [
-        [820, 630], [880, 590], [930, 640], [870, 676], [800, 690],
-      ];
-      g.strokeStyle = glow;
+      // constellation
+      const pts = [[120, 610], [170, 570], [225, 616], [175, 660], [110, 668]];
       g.lineWidth = 3;
       g.beginPath();
       pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
       g.closePath();
       g.stroke();
-      pts.forEach(([x, y]) => {
-        g.beginPath();
-        g.arc(x, y, 6, 0, Math.PI * 2);
-        g.fill();
-      });
+      pts.forEach(([x, y]) => { g.beginPath(); g.arc(x, y, 6, 0, Math.PI * 2); g.fill(); });
       g.font = `800 30px ${KFONT}`;
-      g.fillStyle = cyan;
-      g.fillText('UV ONLY', 820, 730);
+      g.textAlign = 'center';
+      g.fillStyle = 'rgba(130,235,255,0.95)';
+      g.fillText('UV ONLY', 170, 714);
+      g.font = `800 36px ${KFONT}`;
+      g.fillStyle = 'rgba(220,190,255,0.95)';
+      g.fillText('③', 918, 300);
       g.restore();
-      g.globalCompositeOperation = 'source-over';
+
+      // corner tag
+      g.fillStyle = 'rgba(200,170,255,0.85)';
+      g.font = `800 28px ${KFONT}`;
+      g.textAlign = 'left';
+      g.fillText('UV 365nm', 40, 52);
     }
   });
 }
@@ -1133,7 +1157,7 @@ export function buildTextures() {
     },
     dataURL: {
       rules: wbC.toDataURL('image/png'),
-      uv: wbUVCompositeC.toDataURL('image/png'),
+      uv: wbUVC.toDataURL('image/png'),
       clock: clockC.toDataURL('image/png'),
       monitor: monitorC.toDataURL('image/png'),
       book: bookC.toDataURL('image/png'),
@@ -1150,7 +1174,13 @@ export function buildTextures() {
       whiteboard: toTex(wbC),
       whiteboardUV: toTex(wbUVC),
       clock: toTex(clockC),
-      monitor: toTex(monitorC),
+      monitor: (() => {
+        const t = toTex(monitorC);
+        // SimReady monitor screen UV is mapped upside-down → rotate the canvas 180°
+        t.center.set(0.5, 0.5);
+        t.rotation = Math.PI;
+        return t;
+      })(),
       book: toTex(bookC),
       noteDrawer: toTex(noteDrawerC),
       noteLocker: toTex(noteLockerC),

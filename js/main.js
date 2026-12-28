@@ -99,13 +99,6 @@ let wbUVMat, sealMat, keypadTexRef, keypadLedMat, doorGroup, doorPanel, corridor
 let batteryProp, caseCoreMesh;
 let corePickMesh;
 
-try {
-  init();
-} catch (err) {
-  console.error(err);
-  showFatal('초기화 중 오류가 발생했습니다: ' + (err && err.message ? err.message : err));
-}
-
 function showFatal(msg) {
   const box = document.getElementById('loading');
   const msgEl = document.getElementById('fatalMsg');
@@ -139,8 +132,10 @@ function init() {
 
 function initRenderer() {
   const canvas = dom.canvas;
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  const params = new URLSearchParams(location.search);
+  const lowFx = params.has('lowfx');
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: !lowFx, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(lowFx ? 1 : Math.min(window.devicePixelRatio || 1, 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -237,6 +232,10 @@ function initSceneBasics() {
   const fill = new THREE.PointLight(0x6d86b8, 1.6, 8, 2);
   fill.position.set(0.6, 2.1, 2.2);
   scene.add(fill);
+  // soft fill near the left wall so the tall red cabinet isn't a black slab
+  const fillL = new THREE.PointLight(0xffc79a, 2.8, 6.5, 2);
+  fillL.position.set(-1.75, 1.95, 0.95);
+  scene.add(fillL);
 
   raycaster = new THREE.Raycaster();
   ndc = new THREE.Vector2();
@@ -423,8 +422,8 @@ function buildDoorway() {
   doorGroup.add(kick);
 
   // slit window with faint blue glass
-  const slit = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.16, 0.34), new THREE.MeshStandardMaterial({
-    color: 0x0c1a2c, emissive: 0x234a78, emissiveIntensity: 0.9, roughness: 0.15, metalness: 0.3,
+  const slit = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.14, 0.32), new THREE.MeshStandardMaterial({
+    color: 0x0a1626, emissive: 0x1d3e66, emissiveIntensity: 0.45, roughness: 0.15, metalness: 0.3,
   }));
   slit.position.set(-0.034, 1.78, 0.45);
   doorGroup.add(slit);
@@ -453,11 +452,11 @@ function buildDoorway() {
   const seal = new THREE.Mesh(new THREE.PlaneGeometry(0.66, 0.66), sealMat);
   seal.rotation.order = 'YXZ';
   seal.rotation.y = -Math.PI / 2;
-  seal.position.set(-0.038, 1.24, 0.45);
+  seal.position.set(-0.048, 1.24, 0.45);
   doorGroup.add(seal);
 
   // red seal point light
-  const sealLight = new THREE.PointLight(0xff4d4d, 1.3, 1.6, 2);
+  const sealLight = new THREE.PointLight(0xff4d4d, 0.9, 1.6, 2);
   sealLight.position.set(2.7, 1.24, 0.43);
   sealLight.name = 'sealLight';
   doorGroup.userData.sealLight = sealLight;
@@ -510,10 +509,9 @@ function buildWhiteboardAndClock() {
   board.position.set(0.15, 1.68, z + 0.041);
   scene.add(board);
 
-  // UV hidden-ink overlay
+  // UV hidden-ink overlay (dark UV filter + glowing fluorescent ink, cross-fades in)
   wbUVMat = new THREE.MeshBasicMaterial({
-    map: tex.whiteboardUV, transparent: true, opacity: 0, blending: THREE.AdditiveBlending,
-    depthWrite: false, toneMapped: false,
+    map: tex.whiteboardUV, transparent: true, opacity: 0, depthWrite: false, toneMapped: false,
   });
   const uvLayer = new THREE.Mesh(new THREE.PlaneGeometry(1.44, 1.08), wbUVMat);
   uvLayer.position.set(0.15, 1.68, z + 0.046);
@@ -680,7 +678,7 @@ function addBlobShadow(x, z, w, d, opacity = 0.8, ry = 0) {
 function buildProps() {
   // ── big furniture ──
   P.desk = makeProp('desk_a01', { id: 'desk', x: -0.15, z: -1.9, ry: Math.PI / 2 });
-  P.chair = makeProp('chair_office_fabric_manager_a01', { id: 'chair', x: -0.18, z: -0.98, ry: 0 });
+  P.chair = makeProp('chair_office_fabric_manager_a01', { id: 'chair', x: -0.85, z: -1.02, ry: 0.32 });
   P.drawerCab = makeProp('cabinet_file_c04', { id: 'drawerCab', x: 1.12, z: -1.98, ry: -Math.PI / 2 });
   P.sideCab = makeProp('cabinet_file_d01', { id: 'sideCab', x: 1.85, z: -2.4, ry: -Math.PI / 2 });
   P.locker = makeProp('storage_locker_double_bench_b01', { id: 'locker', x: -2.58, z: 0.75, ry: Math.PI / 2 });
@@ -692,7 +690,7 @@ function buildProps() {
   P.blinds = makeProp('blinds_window_2m_open_a01', { id: 'blinds', x: -1.75, y: 0.3, z: -2.64, ry: Math.PI / 2 });
   P.ceilingLamp = makeProp('lamp_ceiling_1m_rectangle_a01', { id: 'ceilingLamp', x: 0.1, y: 2.7, z: -0.95, ry: 0 });
   P.wallSwitch = makeProp('warehouse_fireAlarm_wallSwitch_a01', { id: 'wallSwitch', x: 2.955, y: 1.74, z: 1.11, ry: Math.PI });
-  P.clockAlarm = makeProp('measurement_clock_alarm_a01', { id: 'clockAlarm', x: 2.66, y: 2.03, z: -1.95, ry: -Math.PI / 2 });
+  P.clockAlarm = makeProp('measurement_clock_alarm_a01', { id: 'clockAlarm', x: -0.1, y: 0.76, z: -1.7, ry: 0.4 });
   P.firstaid = makeProp('safety_firstAidKit_box_plastic_a01', { id: 'firstaid', x: 2.66, y: 1.42, z: -1.25, ry: -Math.PI / 2 });
 
   // ── desk items (desk top is at y = 0.76) ──
@@ -803,7 +801,7 @@ function buildProps() {
   // side cabinet drawers stay shut
   // contact shadows
   addBlobShadow(-0.15, -1.9, 2.2, 1.25, 0.85);
-  addBlobShadow(-0.18, -0.98, 1.0, 1.0, 0.7);
+  addBlobShadow(-0.85, -1.02, 1.0, 1.0, 0.7);
   addBlobShadow(1.12, -1.98, 1.15, 0.7, 0.8);
   addBlobShadow(1.85, -2.4, 0.8, 0.6, 0.75);
   addBlobShadow(-2.58, 0.75, 0.95, 1.2, 0.85);
@@ -822,7 +820,7 @@ function makeMarkerSprite(parent, pos) {
     map: tex.marker, color: 0xffffff, transparent: true, opacity: 0.9,
     blending: THREE.AdditiveBlending, depthWrite: false, depthTest: true, toneMapped: false,
   }));
-  s.scale.set(0.085, 0.085, 1);
+  s.scale.set(0.07, 0.07, 1);
   s.position.copy(pos);
   s.raycast = () => {};
   s.renderOrder = 5;
@@ -919,7 +917,6 @@ function buildInteractables() {
             state.hasKey = true;
             addInventory('key');
             addClue('drawerNote');
-            addClue('lockerNote');
             audio.pick();
             openInspect({
               title: '서랍에서 찾은 것',
@@ -1028,7 +1025,7 @@ function buildInteractables() {
             addInventory('core');
             addClue('caseClue');
             caseCoreMesh.visible = true;
-            scene.userData.coreLight.intensity = 2.2;
+            scene.userData.coreLight.intensity = 1.6;
             audio.pick();
             openInspect({
               title: '봉인 케이스 개방',
@@ -1412,8 +1409,8 @@ function openHintModal() {
   audio.uiClick();
   const step = currentStep();
   const data = HINTS[step];
-  const shown = state.hintTier[step] || 0;
   const render = () => {
+    const shown = state.hintTier[step] || 0;
     const items = data.tiers.map((txt, i) => {
       if (i < shown) return `<div class="hint-item revealed"><span class="hint-num">힌트 ${i + 1}</span><p>${txt}</p></div>`;
       return `<div class="hint-item locked"><span class="hint-num">힌트 ${i + 1}</span><p>아직 공개되지 않음</p></div>`;
@@ -1660,13 +1657,13 @@ function sphToPos(target, az, polar, dist) {
 }
 
 const PRESETS = {
-  overview: { target: [0, 1.04, -0.5], az: 0.0, polar: 1.27, dist: 3.28 },
-  desk: { target: [-0.25, 0.98, -1.95], az: 0.04, polar: 1.36, dist: 1.6 },
-  board: { target: [0.15, 1.62, -2.42], az: 0.02, polar: 1.42, dist: 1.68 },
-  drawer: { target: [1.1, 1.0, -1.95], az: -0.26, polar: 1.3, dist: 1.45 },
-  locker: { target: [-2.3, 1.28, 0.75], az: 1.12, polar: 1.36, dist: 1.85 },
-  shelf: { target: [2.35, 1.25, -1.65], az: -1.05, polar: 1.32, dist: 1.8 },
-  door: { target: [2.68, 1.08, 0.48], az: -1.12, polar: 1.4, dist: 1.72 },
+  overview: { target: [0.32, 1.04, -0.5], az: 0.0, polar: 1.27, dist: 3.3 },
+  desk: { target: [-0.1, 0.98, -1.98], az: 0.02, polar: 1.3, dist: 2.45 },
+  board: { target: [0.15, 1.66, -2.4], az: 0.02, polar: 1.45, dist: 2.75 },
+  drawer: { target: [1.12, 0.98, -1.95], az: -0.24, polar: 1.32, dist: 1.62 },
+  locker: { target: [-2.35, 1.15, 0.75], az: 1.12, polar: 1.38, dist: 2.35 },
+  shelf: { target: [2.25, 1.12, -1.65], az: -1.1, polar: 1.38, dist: 2.6 },
+  door: { target: [2.72, 1.15, 0.58], az: -1.12, polar: 1.42, dist: 2.55 },
 };
 
 let camTween = null;
@@ -1870,7 +1867,7 @@ let elapsedShown = -1;
 
 function animate() {
   requestAnimationFrame(animate);
-  const dt = Math.min(0.05, clock3.getDelta());
+  const dt = Math.min(0.1, clock3.getDelta());
   const t = clock3.elapsedTime;
 
   if (!scene) return;
@@ -1906,9 +1903,9 @@ function animate() {
     const on = state.started && markerOn(ia.id) && (!ia.enabled || ia.enabled());
     ia.markerSprite.visible = on;
     if (on) {
-      const s = 0.085 + Math.sin(t * 3.2 + ia.label.length) * 0.016;
+      const s = 0.07 + Math.sin(t * 3.2 + ia.label.length) * 0.013;
       ia.markerSprite.scale.set(s, s, 1);
-      ia.markerSprite.material.opacity = 0.65 + 0.3 * Math.sin(t * 3.2 + ia.label.length);
+      ia.markerSprite.material.opacity = 0.6 + 0.28 * Math.sin(t * 3.2 + ia.label.length);
     }
   }
 
@@ -1925,7 +1922,7 @@ function animate() {
   if (caseCoreMesh && caseCoreMesh.visible) {
     const s = 1 + Math.sin(t * 2.4) * 0.08;
     caseCoreMesh.scale.setScalar(s);
-    if (scene.userData.coreLight) scene.userData.coreLight.intensity = 2.0 + Math.sin(t * 2.4) * 0.5;
+    if (scene.userData.coreLight) scene.userData.coreLight.intensity = 1.5 + Math.sin(t * 2.4) * 0.4;
   }
   if (uvGlowSprite && uvGlowSprite.material.opacity > 0) {
     uvGlowSprite.material.opacity = (0.8 + 0.12 * Math.sin(t * 8)) * Math.min(1, uvGlowSprite.material.opacity * 1.15);
@@ -1970,5 +1967,22 @@ window.__ESCAPE = {
   state, CODES,
   interact: (id) => iaById[id] && iaById[id].act(),
   cameraToPreset,
+  turnOnUV,
+  screenPos(id) {
+    const ia = iaById[id];
+    if (!ia) return null;
+    const box = new THREE.Box3();
+    ia.targets.forEach((t) => box.expandByObject(t));
+    const p = box.getCenter(new THREE.Vector3()).project(camera);
+    return { x: (p.x * 0.5 + 0.5) * window.innerWidth, y: (-p.y * 0.5 + 0.5) * window.innerHeight };
+  },
   get scene() { return scene; },
 };
+
+// ── boot (must come after every module-level const is initialised) ──
+try {
+  init();
+} catch (err) {
+  console.error(err);
+  showFatal('초기화 중 오류가 발생했습니다: ' + (err && err.message ? err.message : err));
+}
