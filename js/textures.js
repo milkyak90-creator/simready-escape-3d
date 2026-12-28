@@ -1176,9 +1176,11 @@ export function buildTextures() {
       clock: toTex(clockC),
       monitor: (() => {
         const t = toTex(monitorC);
-        // SimReady monitor screen UV is mapped upside-down → rotate the canvas 180°
+        // SimReady monitor screen UV is mapped rotated 180° → rotate + mirror back so text reads L→R upright.
         t.center.set(0.5, 0.5);
         t.rotation = Math.PI;
+        t.repeat.set(-1, 1);
+        t.offset.set(1, 0);
         return t;
       })(),
       book: toTex(bookC),
