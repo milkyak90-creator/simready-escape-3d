@@ -135,7 +135,8 @@ function initRenderer() {
   const params = new URLSearchParams(location.search);
   const lowFx = params.has('lowfx');
   renderer = new THREE.WebGLRenderer({ canvas, antialias: !lowFx, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(lowFx ? 1 : Math.min(window.devicePixelRatio || 1, 2));
+  // ?lowfx=1 → lightweight mode for software WebGL / very slow devices (low internal resolution, no MSAA)
+  renderer.setPixelRatio(lowFx ? Math.min(0.35, 480 / Math.max(window.innerWidth, window.innerHeight)) : Math.min(window.devicePixelRatio || 1, 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
