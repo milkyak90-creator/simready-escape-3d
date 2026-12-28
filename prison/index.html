@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#060708">
+<meta name="description" content="제13동: 소등 후 탈옥 — 1인칭 3D 감옥 탈출 미스터리 게임. 0419호실에서 소등 3초를 노려라.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>제13동: 소등 후 탈옥</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230a0c0d'/%3E%3Crect x='16' y='10' width='6' height='44' fill='%23b8b29f'/%3E%3Crect x='29' y='10' width='6' height='44' fill='%23b8b29f'/%3E%3Crect x='42' y='10' width='6' height='44' fill='%23b8b29f'/%3E%3Crect x='10' y='26' width='44' height='6' fill='%23b8b29f'/%3E%3Ccircle cx='50' cy='16' r='6' fill='%23e2bd72'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three.module.js",
+    "three/addons/": "./vendor/addons/"
+  }
+}
+</script>
+</head>
+<body>
+<div id="stage">
+  <canvas id="c"></canvas>
+  <div id="vignette"></div>
+
+  <!-- 손가락 조이스틱 -->
+  <div id="joy"><div id="knob"></div></div>
+  <div id="reticle"><i></i></div>
+
+  <!-- HUD -->
+  <div class="hud">
+    <button id="pause" aria-label="멈춤"><svg viewBox="0 0 20 20"><rect x="3" y="2" width="5" height="16" fill="currentColor"/><rect x="12" y="2" width="5" height="16" fill="currentColor"/></svg></button>
+    <div id="clock">21:45</div>
+    <button id="radio" aria-label="힌트 무전기" title="무전기 — 힌트"></button>
+    <button id="note" aria-label="사건 수첩" title="사건 수첩"></button>
+    <div id="inv"></div>
+  </div>
+  <div id="aim"><b></b><span></span></div>
+  <div id="sub" aria-live="polite"></div>
+  <button id="act"><span></span></button>
+  <button id="back" aria-label="뒤로"><svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 7L5 17l10 10M6 17h16a8 8 0 0 1 0 16h-5"/></svg></button>
+
+  <!-- 대화 / 인터콤 / 종이 -->
+  <div class="pan2" id="dlg"><i id="pic"></i><b id="dn"></b><div id="dl"></div><div id="dnx">탭하여 계속</div></div>
+
+  <!-- 문서 읽기 -->
+  <div class="pan" id="read">
+    <div id="rd-sheet">
+      <h2 id="rd-title"></h2>
+      <div id="rd-body"></div>
+      <div id="rd-acts"></div>
+    </div>
+    <button class="b q" id="rd-close">덮기</button>
+  </div>
+
+  <!-- 키패드 -->
+  <div class="pan" id="pad">
+    <div id="pad-box">
+      <div id="pad-head"><h2 id="pd-title"></h2><p id="pd-sub"></p></div>
+      <div id="pd-disp"><span id="pd-code"></span><i id="pd-led"></i></div>
+      <div id="pd-grid"></div>
+      <p id="pd-msg"></p>
+    </div>
+    <button class="b q" id="pd-close">그만두기</button>
+  </div>
+
+  <!-- 수첩 -->
+  <div class="pan" id="book">
+    <div id="tabs"><button>사건</button><button>증거</button><button>기록</button><button class="cl">덮기</button></div>
+    <div id="bk"></div>
+  </div>
+
+  <!-- 타이틀 -->
+  <div class="pan" id="title">
+    <div id="tt-head">
+      <div id="tt-kicker">1인칭 3D 감옥 탈출 미스터리</div>
+      <h1 id="tt-main">제13동</h1>
+      <div id="tt-sub">소 등 후 탈 옥</div>
+      <p id="tt-tag">21:45 · 소등까지 15분. 0419호실의 철문은 그때 열린다.</p>
+    </div>
+    <div id="tt-btns">
+      <button class="b" id="start">들어가기</button>
+      <button class="b q" id="resume" style="display:none"></button>
+      <button id="credBtn">만든 사람들 · 크레딧</button>
+    </div>
+  </div>
+
+  <!-- 일시정지 메뉴 -->
+  <div class="pan" id="menu">
+    <h2 id="menu-h">멈춤</h2>
+    <button class="b" id="cont">계속</button>
+    <label><span>둘러보기 빠르기</span><input id="sens" type="range" min=".4" max="2.2" step=".05"></label>
+    <label><span>소리 크기</span><input id="vol" type="range" min="0" max="1.4" step=".05"></label>
+    <label><span>음악 크기</span><input id="mvol" type="range" min="0" max="1.4" step=".05"></label>
+    <label><span>화면 밝기</span><input id="bri" type="range" min=".7" max="1.9" step=".05"></label>
+    <div class="r">
+      <button class="b q" id="redo">이 감방 처음부터</button>
+      <button class="b q" id="toTitle">타이틀로</button>
+    </div>
+    <button id="crb">만든 사람들 · 크레딧</button>
+  </div>
+
+  <!-- 크레딧 -->
+  <div class="pan" id="cred">
+    <h2>만든 사람들</h2>
+    <div id="crl"></div>
+    <button class="b q" id="crx">돌아가기</button>
+  </div>
+
+  <!-- 엔딩 -->
+  <div class="pan" id="end">
+    <div class="ph"><img id="endPhoto" alt=""></div>
+    <div class="tx">
+      <div id="endGrade"></div>
+      <h1 id="endTitle"></h1>
+      <p id="endName"></p>
+      <div class="ls" id="endLines"></div>
+      <div class="r">
+        <button class="b" id="again">한 번 더</button>
+        <button class="b q" id="home">타이틀로</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 막 전환 카드 -->
+  <div id="card" aria-live="polite"><b></b><i></i><span></span></div>
+  <!-- 붉은 경보 -->
+  <div id="flash"></div>
+  <!-- 불러오기 -->
+  <div id="load" class="on"><span>문 여는 중</span><i><b id="bar"></b></i></div>
+  <div id="err"></div>
+</div>
+<script type="module" src="js/main.js"></script>
+<noscript><div style="position:fixed;inset:0;background:#050607;color:#ece8da;display:flex;align-items:center;justify-content:center;font-family:sans-serif">이 게임을 하려면 JavaScript를 켜 주세요.</div></noscript>
+</body>
+</html>
