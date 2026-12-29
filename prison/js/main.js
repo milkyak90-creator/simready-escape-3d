@@ -29,7 +29,9 @@ const S = {
     gateOpen: false, exitOpen: false, monitorsSeen: false, wardenRead: false, intercomDone: false,
   },
 };
-const p = { x: -4.15, z: 1.35, yaw: 0.33, pitch: -0.03, bob: 0, vel: 0, dist: 0 };
+// 시작 위치 — 감방 동남쪽 빈 바닥. 걸상(-4.0,1.55)·변기·침대·발치함 충돌 상자(pad 0.2)와 벽에서 사방 0.8m 여유
+const SPAWN = { x: -2.65, z: 1.2, yaw: 0.33, pitch: -0.03 };
+const p = { x: SPAWN.x, z: SPAWN.z, yaw: SPAWN.yaw, pitch: SPAWN.pitch, bob: 0, vel: 0, dist: 0 };
 const mv = [0, 0]; // [strafe, forward]
 let renderer, scene, camera, T, world, ui, Snd;
 let raycaster, ndc = new THREE.Vector2(), tmpV = new THREE.Vector3();
@@ -87,6 +89,8 @@ function canStand(x, z) {
   for (const o of OBS) if (inRect(o, x, z, 0.2)) return false;
   return true;
 }
+// 끼인 자리(예전 세이브의 -4.15,1.35)면 안전한 시작점으로 되돌린다
+function ensureStanding() { if (!canStand(p.x, p.z)) { p.x = SPAWN.x; p.z = SPAWN.z; } }
 function regionOf(x, z) {
   if (z < -7.02) return 'laundry';
   if (z > 7.02) return 'sec';
@@ -164,13 +168,14 @@ function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) { } 
 function freshState() {
   Object.assign(S.flags, { footOpen: false, ventOpen: false, spoonTaken: false, fuseTaken: false, lightsOut: false, cellGateOpen: false, breakerOpen: false, fuseIn: false, camOff: false, lockerOpen: false, ledgerHot: false, valveOff: false, ventPanelOpen: false, gateOpen: false, exitOpen: false, monitorsSeen: false, wardenRead: false, intercomDone: false });
   S.inv = []; S.ev = []; S.sel = null; S.hints = 0; S.hint = { step: '', lv: 0 }; S.time = 0; S.records = []; S.won = false; S.patrolDone = false; S.camCool = 0; S.camExpose = 0;
-  p.x = -4.15; p.z = 1.35; p.yaw = 0.33; p.pitch = -0.03; p.bob = 0; p.vel = 0; p.dist = 0;
+  p.x = SPAWN.x; p.z = SPAWN.z; p.yaw = SPAWN.yaw; p.pitch = SPAWN.pitch; p.bob = 0; p.vel = 0; p.dist = 0;
 }
 function applyLoaded(q) {
   Object.assign(S.flags, q.f || {});
   S.inv = (q.i || []).filter(i => ITEM[i]); S.ev = (q.e || []).filter(i => EV[i]); S.hints = q.h || 0; S.time = q.t || 0; S.records = Array.isArray(q.r) ? q.r : []; S.hint = q.hs || { step: '', lv: 0 }; S.patrolDone = !!q.pd;
   S.won = false; S.sel = null;
   if (q.p) { p.x = q.p[0]; p.z = q.p[1]; p.yaw = q.p[2]; p.pitch = q.p[3]; }
+  ensureStanding();
 }
 
 // ── 시작 · 이어하기 ──────────────────────────────────────────
@@ -178,6 +183,7 @@ function hidePanels() { ui.pan(null); ui.closeRead(); ui.closePad(); if (ui.book
 function beginPlay(withIntro, cardSub) {
   Snd.start(); Snd.mute(false); Snd.musicOnOff(true);
   hidePanels();
+  ensureStanding();
   world.applyState(S.flags, true);
   ui.inv(S.inv, S.sel, null); ui.noteClear();
   if (S.ev.length) ui.noteNew();
@@ -809,7 +815,7 @@ function loop(t) {
 
 // ── 디버그/테스트 API ────────────────────────────────────────
 window.__P = {
-  S, p, get world() { return world; }, get ui() { return ui; }, get renderer() { return renderer; }, get camera() { return camera; }, get snd() { return Snd; },
+  S, p, canStand, SPAWN, get world() { return world; }, get ui() { return ui; }, get renderer() { return renderer; }, get camera() { return camera; }, get snd() { return Snd; },
   teleport(x, z, yaw, pitch) { p.x = x; p.z = z; if (yaw != null) p.yaw = yaw; if (pitch != null) p.pitch = pitch; mv[0] = 0; mv[1] = 0; S.zone = regionOf(x, z); refreshZone(); camera.position.set(p.x, EYE, p.z); camera.rotation.set(p.pitch, p.yaw, 0); camera.updateMatrixWorld(true); refresh(); },
   face(x, z, yaw, pitch) { p.x = x; p.z = z; p.yaw = yaw; p.pitch = pitch || 0; },
   view(id, off = 1.35, y ) {
